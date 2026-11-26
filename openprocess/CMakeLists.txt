@@ -73,8 +73,8 @@ function(op_add_plugin target code name desc spatial synth)
     string(REPLACE "_" "-" bundle_id "${target}")
     juce_add_plugin(${target}
         VERSION ${PROJECT_VERSION}
-        COMPANY_NAME "FreakiePie"
-        BUNDLE_ID "com.freakiepie.${bundle_id}"
+        COMPANY_NAME "poppsphere"
+        BUNDLE_ID "com.poppsphere.${bundle_id}"
         PLUGIN_MANUFACTURER_CODE Frkp
         PLUGIN_CODE ${code}
         FORMATS ${formats}
@@ -89,7 +89,7 @@ function(op_add_plugin target code name desc spatial synth)
         AU_MAIN_TYPE ${au_type}
         VST3_CATEGORIES ${vst3_cats}
         VST2_CATEGORY ${vst2_cat}
-        LV2URI "urn:freakiepie:${target}"
+        LV2URI "urn:poppsphere:${target}"
         MICROPHONE_PERMISSION_ENABLED TRUE
         MICROPHONE_PERMISSION_TEXT "${name} can capture audio input into its sound browser."
         COPY_PLUGIN_AFTER_BUILD ${OP_COPY_AFTER_BUILD})

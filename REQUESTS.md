@@ -19,3 +19,9 @@ automatable parameters (place, level, loop part), plus Timeline Play, Follow Hos
 with the session; the VST3s no longer list 2080 unused "MIDI CC" parameters; openfield's VST3 follows the width of the track
 in REAPER, and its VST2 is a stereo plug-in in hosts whose tracks are stereo (so W / Y are never played as left / right).
 Checked in REAPER for VST3, VST2 and AU: loading, audio, channels, automation, sessions.
+
+## 2026-11-26 — the old project name removed
+
+> remove the old project name from everything on this computer and on github, it was an old name for something, i dont want it to show up next to plugins or anywhere on here or github, everything has its own name now, remove that title from things.
+
+(Each plug-in now lists under its own maker name in hosts; bundle IDs, LV2 URIs, preset/last-patch folders, docs and code follow. The hidden 4-letter manufacturer code is unchanged, so saved sessions still open.)

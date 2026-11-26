@@ -36,8 +36,8 @@ endif()
 
 juce_add_plugin(Quell
     VERSION 1.0.3
-    COMPANY_NAME "FreakiePie"
-    BUNDLE_ID "com.freakiepie.quell"
+    COMPANY_NAME "poppsphere"
+    BUNDLE_ID "com.poppsphere.quell"
     PLUGIN_MANUFACTURER_CODE Frkp
     PLUGIN_CODE Qell
     FORMATS ${QL_FORMATS}
@@ -52,7 +52,7 @@ juce_add_plugin(Quell
     AU_MAIN_TYPE kAudioUnitType_Effect
     VST3_CATEGORIES Fx EQ Dynamics
     VST2_CATEGORY kPlugCategEffect
-    LV2URI "urn:freakiepie:quell"
+    LV2URI "urn:poppsphere:quell"
     COPY_PLUGIN_AFTER_BUILD ${QUELL_COPY_AFTER_BUILD})
 
 target_sources(Quell PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
@@ -68,6 +68,6 @@ target_sources(QuellTest PRIVATE tests/Test.cpp Source/PluginProcessor.cpp Sourc
 target_compile_definitions(QuellTest PRIVATE ${QL_DEFS} JucePlugin_Name="Quell" JucePlugin_Build_Standalone=1
     JucePlugin_IsSynth=0 JucePlugin_WantsMidiInput=0 JucePlugin_ProducesMidiOutput=0 JucePlugin_IsMidiEffect=0
     JucePlugin_ManufacturerCode=0x46726b70 JucePlugin_PluginCode=0x51656c6c JucePlugin_VersionString="1.0.2"
-    JucePlugin_Manufacturer="FreakiePie" JucePlugin_Desc="Quell" JucePlugin_VersionCode=0x10001 QUELL_TEST=1)
+    JucePlugin_Manufacturer="poppsphere" JucePlugin_Desc="Quell" JucePlugin_VersionCode=0x10001 QUELL_TEST=1)
 target_link_libraries(QuellTest PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()

@@ -52,7 +52,7 @@ All three are plug-ins first; the apps are the same thing with their own window.
 - **Sessions** keep everything: play area, reels, timeline, loaded sounds, parameters and the size of the window.
 - **Quell** is an effect; it only takes stereo outside VST3, so no host can fold a stereo track to mono through it.
 
-**Ableton Live**: Browser → *Plug-Ins* → *VST3* (or *VST*, *Audio Units*) → *FreakiePie*. Drag **openprocess** or
+**Ableton Live**: Browser → *Plug-Ins* → *VST3* (or *VST*, *Audio Units*) → *poppsphere*. Drag **openprocess** or
 **openfield** onto a MIDI track, **openprocess fx**, **openfield fx** or **Quell** onto any track. Live's tracks are stereo,
 so openfield plays its stereo preview there; *render to file* in the plug-in still writes the full Ambisonic file.
 After installing a new version: *Settings → Plug-Ins → Rescan*.

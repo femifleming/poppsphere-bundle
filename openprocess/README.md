@@ -75,7 +75,7 @@ motion speed and scene turn / tilt as before.
 **Sessions** keep the play area, reels, timeline, composition length, how every browser cell was made (files by path),
 all parameters and the editor's size. A reopened session never starts the timeline by hand or recalls a snapshot by itself.
 
-**Ableton Live.** Browser → *Plug-Ins* → *VST3* (or *VST* / *Audio Units*) → *FreakiePie*. Drag `openprocess` onto a
+**Ableton Live.** Browser → *Plug-Ins* → *VST3* (or *VST* / *Audio Units*) → *poppsphere*. Drag `openprocess` onto a
 MIDI track, or `openprocess fx` onto an audio track. To automate: click the plug-in's *Configure* button and move a
 sound; its parameters appear in the device. After updating: *Settings → Plug-Ins → Rescan*.
 
