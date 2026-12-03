@@ -36,6 +36,7 @@ public:
     static constexpr int kSlots = 128;
     static constexpr int kMaxSpecs = 256;
     static constexpr int kSub = 256;   // samples per inner block
+    static constexpr int kEnc = 16;    // openfield: samples per new Ambisonic encoding (the gains are ramped sample by sample in between)
 
     struct Output
     {
@@ -84,6 +85,7 @@ private:
         float s = 0, e = 1;
         float tgtL = 0, tgtR = 0, gL = 0, gR = 0, env = 0;
         float az = 0, el = 0, dist = 0.3f, gain = 0;
+        float az0 = 0, el0 = 0, dist0 = 0.3f, gain0 = 0;   // where it was at the end of the last host block (openfield glides from there)
         float air = 0.5f, spread = 0.5f, blur = 0.0f, nearR = 0.12f;
         ambi::Coefs cL {}, cR {};       // current encoding of the left / right channel
         float lpL = 0, lpR = 0;
@@ -104,5 +106,6 @@ private:
     std::array<float, kAzBins> accAz {};
     std::array<float, kElBins> accEl {};
     double sr = 44100.0;
+    int blockN = 1;                   // samples in this host block
     float kGain = 0.01f, kEnv = 0.05f, kBlock = 0.2f;
 };

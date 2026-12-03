@@ -81,9 +81,9 @@
 <section class="page cover">
   <div class="tri2"></div><div class="tri"></div>
   <div class="word mark"><span class="o">open</span><span class="p">process</span></div><br>
-  <span class="sub">manual &nbsp;·&nbsp; version 1.4</span>
+  <span class="sub">manual &nbsp;·&nbsp; version 1.5</span>
   <img class="shot" src="img/guide.png" alt="">
-  <div class="meta"><span>vst3 · vst2 · au · lv2 · standalone · macos · windows · linux</span><span>november 2026</span></div>
+  <div class="meta"><span>vst3 · au · lv2 · standalone · macos · windows · linux</span><span>december 2026</span></div>
 </section>
 
 <!-- ========== contents + about ========== -->
@@ -141,12 +141,11 @@
   <table>
     <tr><th>system</th><th>put the files here</th></tr>
     <tr><td>macOS</td><td><code>openprocess.vst3</code> → <code>~/Library/Audio/Plug-Ins/VST3</code>,
-      <code>openprocess.component</code> → <code>…/Components</code>, <code>openprocess.vst</code> → <code>…/VST</code>,
+      <code>openprocess.component</code> → <code>…/Components</code>,
       <code>openprocess.app</code> → <code>/Applications</code>. Universal: Apple silicon and Intel.</td></tr>
-    <tr><td>Windows</td><td><code>openprocess.vst3</code> → <code>C:\Program Files\Common Files\VST3</code>,
-      <code>openprocess.dll</code> (VST2) → your VST folder; <code>openprocess.exe</code> runs on its own.</td></tr>
-    <tr><td>Linux</td><td><code>openprocess.vst3</code> → <code>~/.vst3</code>, <code>openprocess.lv2</code> → <code>~/.lv2</code>,
-      <code>openprocess.so</code> (VST2) → <code>~/.vst</code>; <code>openprocess</code> runs on its own (ALSA or JACK).</td></tr>
+    <tr><td>Windows</td><td><code>openprocess.vst3</code> → <code>C:\Program Files\Common Files\VST3</code>;
+      <code>openprocess.exe</code> runs on its own.</td></tr>
+    <tr><td>Linux</td><td><code>openprocess.vst3</code> → <code>~/.vst3</code>, <code>openprocess.lv2</code> → <code>~/.lv2</code>; <code>openprocess</code> runs on its own (ALSA or JACK).</td></tr>
   </table>
   <p style="font-size:8.8pt">The effect, <code>openprocess fx</code>, lies beside each of these files and goes to the same places.</p>
   <p><b>In a DAW</b> there are two plug-ins: <b>openprocess</b>, an instrument for an instrument / MIDI track, and

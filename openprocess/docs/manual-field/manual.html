@@ -86,10 +86,10 @@
 <section class="page cover">
   <div class="tri2"></div><div class="tri"></div>
   <div class="word mark"><span class="o">open</span><span class="p">field</span></div><br>
-  <span class="sub">manual &nbsp;·&nbsp; version 1.4</span><br>
+  <span class="sub">manual &nbsp;·&nbsp; version 1.5</span><br>
   <span class="sub" style="margin-top:2mm">an ambisonics encoder</span>
   <img class="shot" src="img/guide.png" alt="">
-  <div class="meta"><span>vst3 · vst2 · au · lv2 · standalone · macos · windows · linux</span><span>november 2026</span></div>
+  <div class="meta"><span>vst3 · clap · au · lv2 · standalone · macos · windows · linux</span><span>december 2026</span></div>
 </section>
 
 <!-- ========== contents + about ========== -->
@@ -154,14 +154,14 @@
   <table>
     <tr><th>system</th><th>put the files here</th></tr>
     <tr><td>macOS</td><td><code>openfield.vst3</code> → <code>~/Library/Audio/Plug-Ins/VST3</code>,
-      <code>openfield.component</code> → <code>…/Components</code>, <code>openfield.vst</code> → <code>…/VST</code>,
+      <code>openfield.component</code> → <code>…/Components</code>, <code>openfield.clap</code> → <code>…/CLAP</code>,
       <code>openfield.app</code> → <code>/Applications</code>. Universal: Apple silicon and Intel.</td></tr>
     <tr><td>Windows</td><td><code>openfield.vst3</code> → <code>C:\Program Files\Common Files\VST3</code>,
-      <code>openfield.dll</code> (VST2) → your VST folder; <code>openfield.exe</code> runs on its own.</td></tr>
+      <code>openfield.clap</code> → <code>C:\Program Files\Common Files\CLAP</code>; <code>openfield.exe</code> runs on its own.</td></tr>
     <tr><td>Linux</td><td><code>openfield.vst3</code> → <code>~/.vst3</code>, <code>openfield.lv2</code> → <code>~/.lv2</code>,
-      <code>openfield.so</code> (VST2) → <code>~/.vst</code>; <code>openfield</code> runs on its own (ALSA or JACK).</td></tr>
+      <code>openfield.clap</code> → <code>~/.clap</code>; <code>openfield</code> runs on its own (ALSA or JACK).</td></tr>
   </table>
-  <p class="small">The macOS builds are signed ad hoc, not notarised. The Homebrew cask clears the quarantine flag; if you
+  <p class="small">There are no VST2 builds any more (since 1.5): the VST3 and the CLAP do everything it did. The macOS builds are signed ad hoc, not notarised. The Homebrew cask clears the quarantine flag; if you
   install by hand, right-click the app → Open the first time.</p>
 
   <h2>in a daw</h2>
@@ -170,7 +170,7 @@
   turns the channels into speaker feeds or binaural stereo for headphones.</p>
   <ol>
     <li>Make a track and give it the channels. In <b>REAPER</b>: the track's <i>Routing</i> button → <i>Track channels</i>
-    16 (or 36, 64). The master track needs only 2 if the decoder is binaural.</li>
+    64 for 7th order, openfield's default (or 16, 36). The master track needs only 2 if the decoder is binaural.</li>
     <li>Insert <b>openfield fx</b> (the effect, an encoder for what is on the track) or <b>openfield</b> (the instrument).
     It sends as many channels as the track has, up to 64 (chapter 22).</li>
     <li>Insert a decoder after it, set to the same order and to <b>AmbiX (ACN / SN3D)</b>: for headphones
@@ -182,8 +182,8 @@
   (chapter 22). Audio on the track feeds the live input (chapter 9).</p>
   <div class="note"><b>Ableton Live and Logic</b> have no tracks wide enough for this. There openfield is a stereo
   plug-in and plays a <b>stereo preview</b> (chapter 10). Build the piece with the preview and use <i>render to file</i>
-  to write the full AmbiX file, which any Ambisonics player or decoder can then open. The <b>AU</b> version offers
-  up to 3rd order (16 channels).</div>
+  to write the full AmbiX file, which any Ambisonics player or decoder can then open. The <b>AU</b> version starts at
+  3rd order (16 channels); the VST3 and CLAP go up to 7th.</div>
 
   <h2>the standalone app</h2>
   <p>The app plays the stereo preview on the audio device set under <i>Options → Audio/MIDI Settings</i>; its renders
@@ -476,18 +476,22 @@
         <tr><th class="num">order</th><th class="num">channels</th><th>where</th></tr>
         <tr><td class="num">1st</td><td class="num">4</td><td>all formats</td></tr>
         <tr><td class="num">2nd</td><td class="num">9</td><td>all formats</td></tr>
-        <tr><td class="num">3rd</td><td class="num">16</td><td>all; default; AU max.</td></tr>
-        <tr><td class="num">4th</td><td class="num">25</td><td>VST3, VST2, LV2</td></tr>
-        <tr><td class="num">5th</td><td class="num">36</td><td>VST3, VST2, LV2</td></tr>
-        <tr><td class="num">6th</td><td class="num">49</td><td>VST3, VST2, LV2</td></tr>
-        <tr><td class="num">7th</td><td class="num">64</td><td>VST3, VST2, LV2</td></tr>
+        <tr><td class="num">3rd</td><td class="num">16</td><td>all; the AU starts here</td></tr>
+        <tr><td class="num">4th</td><td class="num">25</td><td>VST3, CLAP, LV2</td></tr>
+        <tr><td class="num">5th</td><td class="num">36</td><td>VST3, CLAP, LV2</td></tr>
+        <tr><td class="num">6th</td><td class="num">49</td><td>VST3, CLAP, LV2</td></tr>
+        <tr><td class="num">7th</td><td class="num">64</td><td>VST3, CLAP, LV2; <b>default</b></td></tr>
       </table>
       <p class="small">Channels = (order + 1)². Renders are possible at every order in every format, the app included.</p>
     </div>
     <div>
       <h2 style="margin-top:0">which order</h2>
-      <p>Higher orders place sounds more sharply but need more channels and more speakers to pay off.
-      <b>3rd order</b> is a good default for headphones and small rings; 5th to 7th suit large domes.</p>
+      <p>Higher orders place sounds more sharply. openfield sends <b>7th order</b> by default, the most it has, and a narrower
+      track simply takes the lower orders: their channels come first, complete. Choose less to save channels or processing:
+      3rd order is plenty for headphones and small rings; 5th to 7th suit large domes.</p>
+      <p>Since 1.5 every sound's place glides across each block the host hands over and is encoded anew every 16 samples
+      (before: one place per block, a new encoding every 256 samples), and loops are read with cubic interpolation: fast
+      motions move without steps. Twelve moving sounds at 7th order take about 4 % of one core.</p>
       <p>If the track has fewer channels than the chosen order needs, openfield sends the highest order that fits,
       and the label shows it: with 16 channels and 5th order chosen, 3rd order goes out.</p>
       <h2>decoding</h2>
@@ -762,7 +766,7 @@
         <tr><th>parameter</th><th>range</th><th>default</th></tr>
         <tr><td>Master</td><td>0 – 1</td><td>0.8</td></tr>
         <tr><td>Input Thru</td><td>0 – 1</td><td>0</td></tr>
-        <tr><td>Ambisonic Order</td><td>1st – 7th</td><td>3rd</td></tr>
+        <tr><td>Ambisonic Order</td><td>1st – 7th</td><td>7th</td></tr>
         <tr><td>Distance Rolloff</td><td>0 – 100 %</td><td>50 %</td></tr>
         <tr><td>Distance Air</td><td>0 – 100 %</td><td>50 %</td></tr>
         <tr><td>Near Spread</td><td>0 – 100 %</td><td>50 %</td></tr>
@@ -802,7 +806,8 @@
       approach 12 s · hop 3 s · flutter · boids (one flock) · lorenz; own speed ×0.25 – ×4, global ×0.1 – ×4</td></tr>
     <tr><td>spatial meter</td><td>28 directions × 10 heights in the frame; −36 / −24 / −14 / −6 dB steps; falls 36 dB/s</td></tr>
     <tr><td>output format</td><td>Ambisonics, ACN / SN3D (AmbiX), no Condon–Shortley phase</td></tr>
-    <tr><td>order</td><td>1st – 7th (4 – 64 channels), default 3rd; AU up to 3rd (16)</td></tr>
+    <tr><td>order</td><td>1st – 7th (4 – 64 channels), default 7th; the AU starts at 3rd (16)</td></tr>
+    <tr><td>resolution</td><td>places glided across each host block, a new encoding every 16 samples, gains ramped per sample; loops read with cubic interpolation</td></tr>
     <tr><td>stereo preview</td><td>1st order folded to W + Y / W − Y; stereo buses and the standalone app</td></tr>
         <tr><td>snapshots</td><td>up to 10; with motions, speeds, rails and scene turn</td></tr>
     <tr><td>timeline segments</td><td>up to 256; new segments 20 s</td></tr>
@@ -846,8 +851,8 @@
         <tr><th>host, format</th><th>what goes out</th></tr>
         <tr><td>REAPER, VST3</td><td>the width of the track when openfield is inserted: 4 – 8 channels 1st order, 10 – 14 2nd, 16 – 34 3rd,
         36 up to 5th, 64 up to 7th</td></tr>
-        <tr><td>REAPER, Ardour, VST2</td><td>always 64 outputs; the track takes as many as it is wide. Put it on a wide track:
-        on a stereo track you would hear W and Y as left and right. The VST3 adapts to any track.</td></tr>
+        <tr><td>REAPER, Bitwig and others, CLAP</td><td>always 64 outputs (an Ambisonic port, ACN / SN3D); the track takes as many as it is wide.
+        Put it on a wide track: on a stereo track you would hear W and Y as left and right. The VST3 adapts to any track.</td></tr>
         <tr><td>AU</td><td>4, 9 or 16 channels, as the host asks. REAPER always takes 16: put it on a 16 channel track.</td></tr>
         <tr><td>Live, Logic and other stereo hosts</td><td>stereo preview, in every format</td></tr>
       </table>

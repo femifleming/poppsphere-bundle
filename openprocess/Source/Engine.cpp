@@ -6,7 +6,7 @@ void Engine::prepare (double sampleRate)
     sr = sampleRate > 0 ? sampleRate : 44100.0;
     kGain = 1.0f - std::exp (-1.0f / (float) (sr * 0.012));        // ~12 ms for moves and volume
     kEnv  = 1.0f - std::exp (-1.0f / (float) (sr * 0.0015));       // ~1.5 ms de-click on effects
-    kBlock = 1.0f - std::exp (-(float) kSub / (float) (sr * 0.02)); // ~20 ms for the Ambisonic gains, per inner block
+    kBlock = 1.0f - std::exp (-(float) kEnc / (float) (sr * 0.02)); // ~20 ms for the Ambisonic gains, per encoding step
     for (auto& f : freezers) if (f == nullptr) f = std::make_unique<Freezer>();
     reset();
 }
@@ -29,8 +29,21 @@ static float effectEnv (int fxType, float prog)
     }
 }
 
+namespace
+{
+inline float lerp (float a, float b, float w) { return a + (b - a) * w; }
+inline float lerpWrap (float a, float b, float w, float period)   // the short way round
+{
+    float d = std::fmod (b - a, period);
+    if (d > 0.5f * period) d -= period;
+    if (d < -0.5f * period) d += period;
+    return a + d * w;
+}
+} // namespace
+
 void Engine::process (const Output& out, int n, const VoiceSpec* specs, int numSpecs, const float* inL, const float* inR)
 {
+    blockN = juce::jmax (1, n);
     for (auto& s : slots) s.used = false;
     accAz.fill (0.0f);
     accEl.fill (0.0f);
@@ -72,6 +85,8 @@ void Engine::process (const Output& out, int n, const VoiceSpec* specs, int numS
         const float pan = juce::jlimit (0.0f, 1.0f, v.pan);
         slot->tgtL = v.gain * juce::jmin (1.0f, 2.0f * (1.0f - pan));
         slot->tgtR = v.gain * juce::jmin (1.0f, 2.0f * pan);
+        if (fresh) { slot->az0 = v.az; slot->el0 = v.el; slot->dist0 = v.dist; slot->gain0 = v.gain; }
+        else { slot->az0 = slot->az; slot->el0 = slot->el; slot->dist0 = slot->dist; slot->gain0 = slot->gain; }
         slot->az = v.az; slot->el = v.el; slot->dist = v.dist; slot->gain = v.gain;
         slot->air = v.air; slot->spread = v.spread; slot->blur = v.blur; slot->nearR = v.nearR;
         if (fresh) { slot->gL = 0; slot->gR = 0; }
@@ -82,7 +97,7 @@ void Engine::process (const Output& out, int n, const VoiceSpec* specs, int numS
     {
         auto& sl = slots[(size_t) si];
         if (sl.id < 0) { pub[(size_t) si].id.store (-1, std::memory_order_relaxed); continue; }
-        if (! sl.used) { sl.tgtL = 0; sl.tgtR = 0; sl.gain = 0; }
+        if (! sl.used) { sl.tgtL = 0; sl.tgtR = 0; sl.gain0 = sl.gain; sl.gain = 0; sl.az0 = sl.az; sl.el0 = sl.el; sl.dist0 = sl.dist; }
         if (sl.snd == nullptr && ! sl.live) { sl.id = -1; continue; }
 
         for (int off = 0; off < n; off += kSub)
@@ -138,7 +153,15 @@ void Engine::render (Slot& sl, int si, const Output& out, int off, int n, const 
             const int i = (int) pos;
             const float f = (float) (pos - i);
             const int j = juce::jmin (i + 1, len - 1);
+           #if OP_SPATIAL
+            // openfield: 4-point cubic (Hermite) between the samples, so a sound played at another rate
+            // than it was made at keeps its top clean (straight lines between samples dull it and add images)
+            const float xm = p[juce::jmax (i - 1, 0)], x0 = p[i], x1 = p[j], x2 = p[juce::jmin (i + 2, len - 1)];
+            const float c1 = 0.5f * (x1 - xm), c2 = xm - 2.5f * x0 + 2.0f * x1 - 0.5f * x2, c3 = 0.5f * (x2 - xm) + 1.5f * (x0 - x1);
+            return ((c3 * f + c2) * f + c1) * f + x0;
+           #else
             return p[i] + (p[j] - p[i]) * f;
+           #endif
         };
 
         for (int i = 0; i < n; ++i)
@@ -184,10 +207,13 @@ void Engine::render (Slot& sl, int si, const Output& out, int off, int n, const 
         return;
     }
 
-    // 2b. openfield: air (far sounds lose their top), then encode both channels, spread by distance
+    // 2b. openfield: air (far sounds lose their top), then encode both channels, spread by distance.
+    // Where the sound is glides across the host block, from where it was at the end of the last one to
+    // where it is now: every kEnc samples a new encoding, its gains ramped sample by sample in between
+    // (and eased with a ~20 ms lag, as before, so that a jump never clicks).
     SpaceParams sp;
     sp.air = sl.air; sp.spread = sl.spread; sp.blur = sl.blur; sp.nearR = sl.nearR;
-    const float d = juce::jlimit (0.0f, 1.0f, sl.dist);
+    const float d = juce::jlimit (0.0f, 1.0f, lerp (sl.dist0, sl.dist, (float) (off + n / 2) / (float) blockN));
     const float cutoff = 18000.0f * std::pow (3500.0f / 18000.0f, d * d * sp.air * 2.0f);
     const float kAir = 1.0f - std::exp (-2.0f * juce::MathConstants<float>::pi * juce::jmin (cutoff, (float) sr * 0.45f) / (float) sr);
     for (int i = 0; i < n; ++i)
@@ -200,33 +226,46 @@ void Engine::render (Slot& sl, int si, const Output& out, int off, int n, const 
 
     const int order = juce::jlimit (0, ambi::kMaxOrder, out.order);
     const int nch = juce::jmin (out.numCh, ambi::chFor (order));
-    const float half = space::width (d, sp) * 0.5f;
-    const auto yL = ambi::sh (sl.az + half, sl.el, order);
-    const auto yR = ambi::sh (sl.az - half, sl.el, order);
-    // very near: the higher orders fade, so the sound is all around (inside your head at 0);
-    // blur: far sounds lose their sharpness the same way
-    const float nearK = juce::jlimit (0.0f, 1.0f, d / juce::jmax (0.001f, sp.nearR)) * (1.0f - 0.85f * sp.blur * d);
-    const float g = sl.gain * 0.7071f;
-    const float a = kBlock * (float) n / (float) kSub;
-    float wl = 1.0f;
-    int lNow = 0;
-    for (int c = 0; c < nch; ++c)
+    float half = 0.0f, nearK = 1.0f, azNow = sl.az, elNow = sl.el;
+    for (int e0 = 0; e0 < n; e0 += kEnc)
     {
-        const int l = ambi::orderOf (c);
-        if (l != lNow) { wl *= nearK; lNow = l; }
-        const float tL = g * wl * yL[(size_t) c], tR = g * wl * yR[(size_t) c];
-        const float c0L = sl.cL[(size_t) c], c0R = sl.cR[(size_t) c];
-        const float c1L = c0L + (tL - c0L) * a, c1R = c0R + (tR - c0R) * a;
-        const float dL = (c1L - c0L) / (float) n, dR = (c1R - c0R) / (float) n;
-        float* o = out.ch[c] + off;
-        float gl = c0L, gr = c0R;
-        for (int i = 0; i < n; ++i)
+        const int m = juce::jmin (kEnc, n - e0);
+        const float t = (float) (off + e0 + m) / (float) blockN;
+        azNow = lerpWrap (sl.az0, sl.az, t, 2.0f * juce::MathConstants<float>::pi);
+        elNow = lerp (sl.el0, sl.el, t);
+        const float dn = juce::jlimit (0.0f, 1.0f, lerp (sl.dist0, sl.dist, t));
+        const float gain = lerp (sl.gain0, sl.gain, t);
+        half = space::width (dn, sp) * 0.5f;
+        const auto yL = ambi::sh (azNow + half, elNow, order);
+        const auto yR = ambi::sh (azNow - half, elNow, order);
+        // very near: the higher orders fade, so the sound is all around (inside your head at 0);
+        // blur: far sounds lose their sharpness the same way
+        nearK = juce::jlimit (0.0f, 1.0f, dn / juce::jmax (0.001f, sp.nearR)) * (1.0f - 0.85f * sp.blur * dn);
+        const float g = gain * 0.7071f;
+        const float a = m == kEnc ? kBlock : 1.0f - std::pow (1.0f - kBlock, (float) m / (float) kEnc);
+        const float inv = 1.0f / (float) m;
+        const float* xl = tmpL.data() + e0;
+        const float* xr = tmpR.data() + e0;
+        float wl = 1.0f;
+        int lNow = 0;
+        for (int c = 0; c < nch; ++c)
         {
-            gl += dL; gr += dR;
-            o[i] += tmpL[(size_t) i] * gl + tmpR[(size_t) i] * gr;
+            const int l = ambi::orderOf (c);
+            if (l != lNow) { wl *= nearK; lNow = l; }
+            const float tL = g * wl * yL[(size_t) c], tR = g * wl * yR[(size_t) c];
+            const float c0L = sl.cL[(size_t) c], c0R = sl.cR[(size_t) c];
+            const float c1L = c0L + (tL - c0L) * a, c1R = c0R + (tR - c0R) * a;
+            const float dL = (c1L - c0L) * inv, dR = (c1R - c0R) * inv;
+            float* o = out.ch[c] + off + e0;
+            float gl = c0L, gr = c0R;
+            for (int i = 0; i < m; ++i)
+            {
+                gl += dL; gr += dR;
+                o[i] += xl[i] * gl + xr[i] * gr;
+            }
+            sl.cL[(size_t) c] = c1L;
+            sl.cR[(size_t) c] = c1R;
         }
-        sl.cL[(size_t) c] = c1L;
-        sl.cR[(size_t) c] = c1R;
     }
 
     // the meter: this voice's energy, spread over the direction bins round its place
@@ -237,8 +276,8 @@ void Engine::render (Slot& sl, int si, const Output& out, int off, int n, const 
         e = e / (2.0f * (float) n) * sl.gain * sl.gain;
         if (e > 1.0e-12f)
         {
-            const float xs = space::xForAzimuth (sl.az);
-            const float ys = (sl.el * 180.0f / juce::MathConstants<float>::pi - space::kElLow) / (space::kElHigh - space::kElLow);
+            const float xs = space::xForAzimuth (azNow);
+            const float ys = (elNow * 180.0f / juce::MathConstants<float>::pi - space::kElLow) / (space::kElHigh - space::kElLow);
             const float sx = 0.012f + 0.5f * half / (2.0f * juce::MathConstants<float>::pi) + 0.06f * (1.0f - nearK);
             const float sy = 0.035f + 0.15f * (1.0f - nearK);
             float wa[kAzBins], we[kElBins], sa = 0, se = 0;
@@ -290,15 +329,6 @@ VoiceSpec Engine::specFor (const Item& i, const CellArray& cells, double tau, co
 
 namespace
 {
-inline float lerp (float a, float b, float w) { return a + (b - a) * w; }
-inline float lerpWrap (float a, float b, float w, float period)   // the short way round
-{
-    float d = std::fmod (b - a, period);
-    if (d > 0.5f * period) d -= period;
-    if (d < -0.5f * period) d += period;
-    return a + d * w;
-}
-
 // a sound half way through a glide between two scenes
 VoiceSpec blend (const VoiceSpec& a, const VoiceSpec& b, float w)
 {

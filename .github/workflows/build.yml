@@ -51,7 +51,7 @@ jobs:
           cmake -B build $EXTRA -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
-        run: cmake --build build --config Release --parallel 4 --target openprocess_All openfield_All openprocess_fx_All openfield_fx_All Quell_All openprocessTest openfieldTest QuellTest
+        run: cmake --build build --config Release --parallel 4 --target openprocess_All openfield_All openprocess_fx_All openfield_fx_All openfield_CLAP openfield_fx_CLAP Quell_All openprocessTest openfieldTest QuellTest
 
       - name: Test (Windows)
         if: runner.os == 'Windows'
@@ -82,6 +82,26 @@ jobs:
             exe="$(find_exe $t)"; echo "== $t ($exe)"
             $RUN "$exe"
           done
+
+      - name: CLAP validator (openfield, openfield fx)
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            macOS) asset=macos-universal ;; Windows) asset=windows ;; Linux) asset=ubuntu-22.04 ;;
+          esac
+          mkdir -p cv && cd cv
+          gh release download 0.4.1 -R free-audio/clap-validator -p "*-$asset.zip"
+          unzip -q -o *.zip
+          for t in *.tar.gz; do [ -e "$t" ] && tar xzf "$t"; done
+          cd ..
+          CV="$(find cv -type f \( -name clap-validator -o -name clap-validator.exe \) | head -n 1)"; chmod +x "$CV"
+          for f in "openfield" "openfield fx"; do
+            clap="$(find build -path "*_artefacts*" -path "*CLAP*" -name "$f.clap" | head -n 1)"
+            echo "== $clap"
+            "$CV" validate --only-failed "$clap"
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Package
         shell: bash

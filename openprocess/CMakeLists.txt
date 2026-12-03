@@ -7,7 +7,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
-project(openprocess VERSION 1.4.0 LANGUAGES C CXX)
+project(openprocess VERSION 1.5.0 LANGUAGES C CXX)
 # Windows: the C/C++ runtime goes into each binary, so nothing depends on which msvcp140.dll a machine
 # (or a shell's PATH) happens to have
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -17,9 +17,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(OP_COPY_AFTER_BUILD "Install the plug-ins into your user plug-in folders after building" OFF)
 option(OP_BUILD_TESTS "Build the offline test tool (OpTest)" ON)
-option(OP_BUILD_VST2 "Also build the VST2-compatible plug-in (uses the FST headers)" ON)
-
-# JUCE and the VST2 headers live at the top of the bundle
+# JUCE (and clap-juce-extensions) live at the top of the bundle
 set(BUNDLE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
 if(NOT COMMAND juce_add_plugin)
     add_subdirectory("${BUNDLE_ROOT}/JUCE" "${CMAKE_BINARY_DIR}/JUCE")
@@ -32,12 +30,8 @@ elseif(UNIX)
 else()
     set(OP_FORMATS VST3 Standalone)
 endif()
-if(OP_BUILD_VST2)
-    if(NOT TARGET juce_vst2_sdk)
-        juce_set_vst2_sdk_path("${BUNDLE_ROOT}/third_party/vst2-fst")
-    endif()
-    list(APPEND OP_FORMATS VST)
-endif()
+# openfield is also a CLAP (cmake/Clap.cmake); openprocess is not
+include("${BUNDLE_ROOT}/cmake/Clap.cmake")
 
 set(OP_SOURCES Source/Bank.cpp Source/Engine.cpp Source/Model.cpp
                Source/PluginProcessor.cpp Source/PluginEditor.cpp)
@@ -55,7 +49,6 @@ function(op_add_plugin target code name desc spatial synth)
         set(formats ${OP_FORMATS})
         set(au_type kAudioUnitType_MusicDevice)
         set(vst3_cats Instrument Sampler)
-        set(vst2_cat kPlugCategSynth)
         set(icon "${name}")
     else()
         set(formats ${OP_FORMATS})
@@ -63,10 +56,8 @@ function(op_add_plugin target code name desc spatial synth)
         set(au_type kAudioUnitType_MusicEffect)
         if(spatial)
             set(vst3_cats Fx Spatial)
-            set(vst2_cat kPlugCategSpacializer)
         else()
             set(vst3_cats Fx Sampler)
-            set(vst2_cat kPlugCategEffect)
         endif()
         string(REPLACE " fx" "" icon "${name}")
     endif()
@@ -88,7 +79,6 @@ function(op_add_plugin target code name desc spatial synth)
         EDITOR_WANTS_KEYBOARD_FOCUS FALSE
         AU_MAIN_TYPE ${au_type}
         VST3_CATEGORIES ${vst3_cats}
-        VST2_CATEGORY ${vst2_cat}
         LV2URI "urn:poppsphere:${target}"
         MICROPHONE_PERMISSION_ENABLED TRUE
         MICROPHONE_PERMISSION_TEXT "${name} can capture audio input into its sound browser."
@@ -99,6 +89,13 @@ function(op_add_plugin target code name desc spatial synth)
     target_link_libraries(${target}
         PRIVATE juce::juce_audio_utils juce::juce_dsp
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
+    if(spatial)
+        if(synth)
+            clap_add(${target} "com.poppsphere.${bundle_id}" instrument sampler ambisonic)
+        else()
+            clap_add(${target} "com.poppsphere.${bundle_id}" audio-effect sampler ambisonic)
+        endif()
+    endif()
 
     if(OP_BUILD_TESTS AND synth)
         juce_add_console_app(${target}Test PRODUCT_NAME "${target}Test" VERSION ${PROJECT_VERSION})

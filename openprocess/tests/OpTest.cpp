@@ -6,6 +6,7 @@
 #include "PluginEditor.h"
 #include <functional>
 #include <cstdio>
+#include <ctime>
 
 static double chRms (const juce::AudioBuffer<float>& b, int ch)
 {
@@ -109,6 +110,57 @@ int main (int argc, char** argv)
         std::printf ("state written: %d bytes\n", (int) state.getSize());
         return 0;
     }
+
+   #if OP_SPATIAL
+    // --bench <out.wav> [order 1-7]: twelve moving sounds (every motion but the flock, at 4x speed, some
+    // near the head) on a 64 channel bus, 10 s in 512 sample blocks at 48 kHz. Prints how much of one
+    // core the processing took and writes the 64 channels (32-bit float).
+    if (args.indexOf ("--bench") >= 0)
+    {
+        OpProcessor p;
+        waitIdle (p);
+        auto l = p.getBusesLayout();
+        l.getChannelSet (false, 0) = juce::AudioChannelSet::ambisonic (7);
+        p.setBusesLayout (l);
+        if (const int o = args[args.indexOf ("--bench") + 2].getIntValue(); o >= 1 && o <= 7)
+            if (auto* prm = p.params.getParameter ("order")) prm->setValueNotifyingHost (prm->convertTo0to1 ((float) (o - 1)));
+        if (auto* prm = p.params.getParameter ("mspeed")) prm->setValueNotifyingHost (prm->convertTo0to1 (4.0f));
+        Model m;
+        const int motions[] = { motion::Orbit, motion::Swing, motion::Rise, motion::Drift, motion::Spiral, motion::Figure8,
+                                motion::Arc, motion::Approach, motion::Hop, motion::Flutter, motion::Lorenz, motion::Orbit };
+        for (int k = 0; k < 12; ++k)
+        {
+            Item i; i.id = m.nextId++; i.cell = (k * 5 + 3) % bank::kCells;
+            i.x = (float) k / 12.0f; i.y = 0.3f + 0.04f * (float) k; i.d = k % 3 == 0 ? 0.05f : 0.35f;
+            i.motion = motions[k]; i.mrate = 2.0f + 0.15f * (float) k; i.mseed = (float) k / 12.0f;
+            m.mix.push_back (i);
+        }
+        p.setModel (m);
+        waitIdle (p);
+        const double rate = 48000.0; const int block = 512, total = (int) (10.0 * rate) / block * block;
+        p.setRateAndBufferSizeDetails (rate, block);
+        p.prepareToPlay (rate, block);
+        const int nch = p.getTotalNumOutputChannels();
+        juce::AudioBuffer<float> all (nch, total), io (juce::jmax (2, nch), block);
+        juce::MidiBuffer midi;
+        double busy = 0;
+        for (int pos = 0; pos < total; pos += block)
+        {
+            io.clear();
+            const auto t0 = std::clock();   // processor time: fair on a busy machine
+            p.processBlock (io, midi);
+            busy += 1000.0 * (double) (std::clock() - t0) / CLOCKS_PER_SEC;
+            for (int c = 0; c < nch; ++c) all.copyFrom (c, pos, io, c, 0, block);
+        }
+        const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile (args[args.indexOf ("--bench") + 1]);
+        f.deleteFile();
+        std::unique_ptr<juce::OutputStream> os = std::make_unique<juce::FileOutputStream> (f);
+        if (auto w = juce::WavAudioFormat().createWriterFor (os, juce::AudioFormatWriterOptions().withSampleRate (rate).withNumChannels (nch).withBitsPerSample (32)))
+            w->writeFromAudioSampleBuffer (all, 0, total);
+        std::printf ("bench: %d channels, order %d, processing %.2f %% of one core\n", nch, p.ambisonicOrder(), busy / 10000.0 * 100.0);
+        return 0;
+    }
+   #endif
 
     // 1. bank
     {

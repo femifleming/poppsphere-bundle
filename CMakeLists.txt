@@ -8,7 +8,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS")
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
-project(PoppsphereBundle VERSION 1.4.0 LANGUAGES C CXX)
+project(PoppsphereBundle VERSION 1.5.0 LANGUAGES C CXX)
 # Windows: the C/C++ runtime goes into each binary, so nothing depends on which msvcp140.dll a machine
 # (or a shell's PATH) happens to have
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")

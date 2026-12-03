@@ -7,30 +7,44 @@ namespace
 juce::AudioProcessorValueTreeState::ParameterLayout layout()
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
+    // openfield: every plain number has a text a host can read back (a CLAP host checks that text -> value -> text holds)
+    using A = juce::AudioParameterFloatAttributes;
+    auto num = [] (const juce::String& t) { return t.retainCharacters ("0123456789.-").getFloatValue(); };
+   #if OP_SPATIAL
+    auto text = [num] (int decimals, const char* unit) {
+        return A().withStringFromValueFunction ([decimals, unit] (float v, int) { return juce::String (v, decimals) + unit; })
+                  .withValueFromStringFunction (num);
+    };
+    const auto pctAttr = A().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 100.0f)) + " %"; })
+                            .withValueFromStringFunction ([num] (const juce::String& t) { return num (t) / 100.0f; });
+   #else
+    auto text = [] (int, const char*) { return A(); };
+    const auto pctAttr = A();
+   #endif
     p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "master", 1 }, "Master",
-                                                              juce::NormalisableRange<float> (0.0f, 1.0f), 0.8f));
+                                                              juce::NormalisableRange<float> (0.0f, 1.0f), 0.8f, pctAttr));
     // the effect lets its track through by default; the instrument has nothing coming in unless it is routed there
     p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "thru", 1 }, "Input Thru",
                                                               juce::NormalisableRange<float> (0.0f, 1.0f),
-                                                              OpProcessor::isInstrument() || OP_SPATIAL ? 0.0f : 1.0f));
+                                                              OpProcessor::isInstrument() || OP_SPATIAL ? 0.0f : 1.0f, pctAttr));
    #if OP_SPATIAL
     p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "order", 1 }, "Ambisonic Order",
-                     juce::StringArray { "1st", "2nd", "3rd", "4th", "5th", "6th", "7th" }, 2));
+                     juce::StringArray { "1st", "2nd", "3rd", "4th", "5th", "6th", "7th" }, 6));   // 7th by default: a narrower track gets the highest order that fits
     auto pct = [&] (const char* id, const char* name, float def) {
-        p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, 1 }, name, juce::NormalisableRange<float> (0.0f, 1.0f), def));
+        p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, 1 }, name, juce::NormalisableRange<float> (0.0f, 1.0f), def, pctAttr));
     };
     pct ("rolloff", "Distance Rolloff", 0.5f);
     pct ("air", "Distance Air", 0.5f);
     pct ("spread", "Near Spread", 0.5f);
     pct ("blur", "Distance Blur", 0.0f);
     p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "near", 1 }, "Near Field",
-                     juce::NormalisableRange<float> (0.0f, 0.4f), 0.12f));
+                     juce::NormalisableRange<float> (0.0f, 0.4f), 0.12f, text (3, "")));
     p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "mspeed", 1 }, "Motion Speed",
-                     juce::NormalisableRange<float> (0.1f, 4.0f, 0.0f, 0.43f), 1.0f));
+                     juce::NormalisableRange<float> (0.1f, 4.0f, 0.0f, 0.43f), 1.0f, text (2, "x")));
     p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "yaw", 1 }, "Scene Turn",
-                     juce::NormalisableRange<float> (-180.0f, 180.0f), 0.0f));
+                     juce::NormalisableRange<float> (-180.0f, 180.0f), 0.0f, text (1, " deg")));
     p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "pitch", 1 }, "Scene Tilt",
-                     juce::NormalisableRange<float> (-90.0f, 90.0f), 0.0f));
+                     juce::NormalisableRange<float> (-90.0f, 90.0f), 0.0f, text (1, " deg")));
    #endif
 
     // host integration (1.4): the timeline's transport, snapshot recall, and one set per sound
@@ -41,8 +55,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
         for (int k = 1; k <= Model::kMaxSnaps; ++k) sc.add (juce::String (k));
         p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "scene", 2 }, "Recall Snapshot", sc, 0));
     }
-    using Attr = juce::AudioParameterFloatAttributes;
-    auto number = [] (const juce::String& t) { return t.retainCharacters ("0123456789.-").getFloatValue(); };
+    using Attr = A;
+    auto number = num;
     const auto percent = Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 100.0f)) + " %"; })
                                .withValueFromStringFunction ([number] (const juce::String& t) { return number (t) / 100.0f; });
    #if OP_SPATIAL
@@ -85,19 +99,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
         add (OpProcessor::fLength, "Loop Length", 1.0f, percent);
     }
     return { p.begin(), p.end() };
-}
-
-// A VST2 host takes a plug-in's outputs as they are. Where the tracks are stereo (Ableton Live and
-// most others) openfield therefore has to be a stereo plug-in, or its first two Ambisonic channels
-// (W, Y) would be played as left and right. Only hosts known to have tracks as wide as the plug-in
-// get the 64 outputs.
-bool stereoOnlyVst2Host()
-{
-    static const bool wide = [] {
-        const juce::PluginHostType h;
-        return h.isReaper() || h.isArdour() || h.isJUCEPluginHost() || h.isPluginval();
-    }();
-    return ! wide;
 }
 
 inline float softClip (float x)
@@ -146,8 +147,7 @@ juce::AudioProcessor::BusesProperties OpProcessor::buses()
 {
    #if OP_SPATIAL
     const auto t = juce::PluginHostType::getPluginLoadedAs();
-    if (t == juce::AudioProcessor::wrapperType_Standalone
-        || (t == juce::AudioProcessor::wrapperType_VST && stereoOnlyVst2Host()))
+    if (t == juce::AudioProcessor::wrapperType_Standalone)
         return juce::AudioProcessor::BusesProperties()
             .withInput ("Input", juce::AudioChannelSet::stereo(), true)
             .withOutput ("Output", juce::AudioChannelSet::stereo(), true);
@@ -225,10 +225,9 @@ bool OpProcessor::isBusesLayoutSupported (const BusesLayout& l) const
     // read the first two input channels and send the highest order that fits (see prepareToPlay).
     if (wrapperType == wrapperType_VST3 && out.size() >= 4 && out.size() <= ambi::kCh && l.getMainInputChannelSet() == out) return true;
     bool ok = out == juce::AudioChannelSet::stereo();
-    if (! (wrapperType == wrapperType_VST && stereoOnlyVst2Host()))
-        for (int o = 1; o <= ambi::kMaxOrder; ++o)
-            ok = ok || out == juce::AudioChannelSet::ambisonic (o)
-                    || (out == juce::AudioChannelSet::discreteChannels (ambi::chFor (o)) && wrapperType != wrapperType_AudioUnit);
+    for (int o = 1; o <= ambi::kMaxOrder; ++o)
+        ok = ok || out == juce::AudioChannelSet::ambisonic (o)
+                || (out == juce::AudioChannelSet::discreteChannels (ambi::chFor (o)) && wrapperType != wrapperType_AudioUnit);
     if (! ok) return false;
    #else
     if (out != juce::AudioChannelSet::stereo()) return false;
@@ -1142,6 +1141,10 @@ void OpProcessor::getStateInformation (juce::MemoryBlock& dest)
     // a session never comes back with the timeline already running by hand
     if (auto play = p.getChildWithProperty ("id", "play"); play.isValid()) play.setProperty ("value", 0.0f, nullptr);
     root.appendChild (p, nullptr);
+    {   // whatever the host has set the "Sound nn" parameters to since the last block goes into the play area first
+        const juce::SpinLock::ScopedLockType sl (lock);
+        applySlotParams (model);
+    }
     auto m = getModel();
     m.timelinePlaying = false;
     root.appendChild (m.toTree(), nullptr);

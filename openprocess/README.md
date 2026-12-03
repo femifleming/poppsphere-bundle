@@ -1,6 +1,6 @@
 # openprocess
 
-A VST3 / VST2 / AU / LV2 plug-in (an instrument, and an effect called **openprocess fx**) and standalone app modelled on **ovalprocess** (Markus Popp / Oval, 2000;
+A VST3 / AU / LV2 plug-in (an instrument, and an effect called **openprocess fx**) and standalone app modelled on **ovalprocess** (Markus Popp / Oval, 2000;
 software by Richard Ross), the "interactive authoring environment for personal contemporary desktop audio"
 that ran in Oval's public sound terminals. Layout and behaviour follow the installation manual
 (*Ovalprocess sound installation – Dokumentation, Bedienungs- und Wartungshinweise*, Ars Electronica archive)
@@ -75,12 +75,13 @@ motion speed and scene turn / tilt as before.
 **Sessions** keep the play area, reels, timeline, composition length, how every browser cell was made (files by path),
 all parameters and the editor's size. A reopened session never starts the timeline by hand or recalls a snapshot by itself.
 
-**Ableton Live.** Browser → *Plug-Ins* → *VST3* (or *VST* / *Audio Units*) → *poppsphere*. Drag `openprocess` onto a
+**Ableton Live.** Browser → *Plug-Ins* → *VST3* (or *Audio Units*) → *poppsphere*. Drag `openprocess` onto a
 MIDI track, or `openprocess fx` onto an audio track. To automate: click the plug-in's *Configure* button and move a
 sound; its parameters appear in the device. After updating: *Settings → Plug-Ins → Rescan*.
 
-**REAPER.** Either kind goes on any track. For openfield make the track 16 channels wide (3rd order; 36 for 5th, 64
-for 7th) before inserting it; the VST3 and VST2 then send that many channels, and a decoder follows on the same track.
+**REAPER.** Either kind goes on any track. For openfield make the track 64 channels wide (7th order, the default; 16
+for 3rd, 36 for 5th) before inserting it; the VST3 and the CLAP then send that many channels, and a decoder follows on the
+same track. On a narrower track the highest order that fits comes out.
 
 Manual: [docs/manual/openprocess Manual.pdf](docs/manual/openprocess%20Manual.pdf) (source `docs/manual/manual.html`, printed with headless Chrome).
 
@@ -94,20 +95,21 @@ the track's audio placed straight ahead of you.
 The play area becomes the sphere around you unrolled (left–right = once round you, middle = front, edges = behind;
 bottom–top = 45° below to overhead), a plan view (top left) sets distance (near = loud, wide, bright; far = quiet,
 narrow, dull), motions (orbit, swing, rise, drift) are dragged onto sounds like effects, and the red **in** square places
-the live input in the space. Output: ACN / SN3D (AmbiX), 1st–7th order (up to 64 channels; 3rd order as an AU); on a
-stereo bus or in the desktop app a W±Y stereo preview. Render writes a 24-bit AmbiX WAV at the chosen order.
+the live input in the space. Output: ACN / SN3D (AmbiX), 1st–7th order, **7th (64 channels) by default** (3rd order as
+an AU); on a stereo bus or in the desktop app a W±Y stereo preview. Render writes a 24-bit AmbiX WAV at the chosen order.
+Since 1.5 each sound's place glides across the host block and is encoded every 16 samples (gains ramped per sample), and
+loops are read with cubic interpolation. VST3, CLAP, AU, LV2 and app (openprocess: VST3, AU, LV2, app).
 Manual: [docs/manual-field/openfield Manual.pdf](docs/manual-field/openfield%20Manual.pdf).
 
 ## Build
 
-From the top of the bundle (JUCE and the VST2 headers live there):
+From the top of the bundle (JUCE and clap-juce-extensions live there):
 
 ```
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target openprocess_All openfield_All openprocess_fx_All openfield_fx_All openprocessTest openfieldTest
+cmake --build build --target openprocess_All openfield_All openprocess_fx_All openfield_fx_All openfield_CLAP openfield_fx_CLAP openprocessTest openfieldTest
 build/openprocess/openprocessTest_artefacts/Release/openprocessTest [--render dir] [--screenshots dir]
 build/openprocess/openfieldTest_artefacts/Release/openfieldTest [--render dir] [--screenshots dir]
 ```
 
-On macOS add `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` for a universal build. VST2 uses the FST headers in
-`../third_party/vst2-fst`.
+On macOS add `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` for a universal build.

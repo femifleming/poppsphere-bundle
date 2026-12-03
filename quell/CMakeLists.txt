@@ -1,15 +1,14 @@
 cmake_minimum_required(VERSION 3.22)
 # macOS: one universal build for Apple silicon and Intel
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS")
-project(Quell VERSION 1.0.3 LANGUAGES C CXX)
+project(Quell VERSION 1.0.4 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(QUELL_COPY_AFTER_BUILD "Install into the user plug-in folders after building" OFF)
 
 option(QUELL_BUILD_TESTS "Build the offline test tool (QuellTest)" ON)
-option(QUELL_BUILD_VST2 "Also build the VST2-compatible plug-in (uses the FST headers)" ON)
 
-# JUCE and the VST2 headers live at the top of the bundle
+# JUCE lives at the top of the bundle
 set(BUNDLE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
 if(NOT COMMAND juce_add_plugin)
     if(NOT EXISTS "${BUNDLE_ROOT}/JUCE/CMakeLists.txt")
@@ -18,7 +17,7 @@ if(NOT COMMAND juce_add_plugin)
     add_subdirectory("${BUNDLE_ROOT}/JUCE" "${CMAKE_BINARY_DIR}/JUCE")
 endif()
 
-# AU + VST3 + app on macOS, VST3 + app on Windows, VST3 + LV2 + app on Linux; VST2 everywhere
+# AU + VST3 + app on macOS, VST3 + app on Windows, VST3 + LV2 + app on Linux
 if(APPLE)
     set(QL_FORMATS AU VST3 Standalone)
 elseif(UNIX)
@@ -26,16 +25,9 @@ elseif(UNIX)
 else()
     set(QL_FORMATS VST3 Standalone)
 endif()
-if(QUELL_BUILD_VST2)
-    # FST: clean-room, GPL-licensed headers for the VST2 plug-in interface
-    if(NOT TARGET juce_vst2_sdk)
-        juce_set_vst2_sdk_path("${BUNDLE_ROOT}/third_party/vst2-fst")
-    endif()
-    list(APPEND QL_FORMATS VST)
-endif()
 
 juce_add_plugin(Quell
-    VERSION 1.0.3
+    VERSION 1.0.4
     COMPANY_NAME "poppsphere"
     BUNDLE_ID "com.poppsphere.quell"
     PLUGIN_MANUFACTURER_CODE Frkp
@@ -51,7 +43,6 @@ juce_add_plugin(Quell
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     AU_MAIN_TYPE kAudioUnitType_Effect
     VST3_CATEGORIES Fx EQ Dynamics
-    VST2_CATEGORY kPlugCategEffect
     LV2URI "urn:poppsphere:quell"
     COPY_PLUGIN_AFTER_BUILD ${QUELL_COPY_AFTER_BUILD})
 

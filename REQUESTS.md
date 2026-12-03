@@ -25,3 +25,15 @@ Checked in REAPER for VST3, VST2 and AU: loading, audio, channels, automation, s
 > remove the old project name from everything on this computer and on github, it was an old name for something, i dont want it to show up next to plugins or anywhere on here or github, everything has its own name now, remove that title from things.
 
 (Each plug-in now lists under its own maker name in hosts; bundle IDs, LV2 URIs, preset/last-patch folders, docs and code follow. The hidden 4-letter manufacturer code is unchanged, so saved sessions still open.)
+
+## 2026-12-03
+
+> 2026-12-03: spatial plug-ins at high resolution (highest Ambisonic order by default + higher-quality processing) and a CLAP build
+
+> 2026-12-03: no VST2 builds any more
+
+→ 1.5.0. openfield (and openfield fx) send 7th order (64 channels) by default; each sound's place glides across the host
+block and is encoded every 16 samples, loops are read with cubic interpolation; openfield and openfield fx are also CLAP
+plug-ins (macOS, Windows, Linux). VST2 is gone from all three products (and the FST headers with it); openprocess and Quell
+are VST3 / AU / LV2 / app.
+

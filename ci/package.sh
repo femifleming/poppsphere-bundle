@@ -20,21 +20,18 @@ product() {   # product sub-dir target manual-pdf
     local A; A="$(art "$sub" "$tgt")"
     local P="$OUT/$name"; mkdir -p "$P"
     cp -R "$A/VST3/$tgt.vst3" "$P/"
+    [ -e "$A/CLAP/$tgt.clap" ] && cp -R "$A/CLAP/$tgt.clap" "$P/"     # (openfield only)
     case "$OS" in
         macOS)
             cp -R "$A/AU/$tgt.component" "$A/Standalone/$tgt.app" "$P/"
-            [ -d "$A/VST/$tgt.vst" ] && cp -R "$A/VST/$tgt.vst" "$P/"
-            for f in "$P"/*.app "$P"/*.component "$P"/*.vst3 "$P"/*.vst; do
+            for f in "$P"/*.app "$P"/*.component "$P"/*.vst3 "$P"/*.clap; do
                 [ -e "$f" ] && codesign --force --deep -s - "$f"
             done ;;
         Windows)
-            cp "$A/Standalone/$tgt.exe" "$P/"
-            [ -f "$A/VST/$tgt.dll" ] && cp "$A/VST/$tgt.dll" "$P/" ;;
+            cp "$A/Standalone/$tgt.exe" "$P/" ;;
         Linux)
             cp "$A/Standalone/$tgt" "$P/"
-            [ -d "$A/LV2/$tgt.lv2" ] && cp -R "$A/LV2/$tgt.lv2" "$P/"
-            [ -f "$A/VST/lib$tgt.so" ] && cp "$A/VST/lib$tgt.so" "$P/$tgt.so"
-            [ -f "$A/VST/$tgt.so" ] && cp "$A/VST/$tgt.so" "$P/" ;;
+            [ -d "$A/LV2/$tgt.lv2" ] && cp -R "$A/LV2/$tgt.lv2" "$P/" ;;
     esac
     cp "$ROOT/$pdf" "$P/$name Manual.pdf"
 }
@@ -44,19 +41,15 @@ effect() {   # product target file-name: the effect build of a product ("openpro
     local A; A="$(art openprocess "$tgt")"
     local P="$OUT/$name"
     cp -R "$A/VST3/$file.vst3" "$P/"
+    [ -e "$A/CLAP/$file.clap" ] && cp -R "$A/CLAP/$file.clap" "$P/"   # (openfield fx only)
     case "$OS" in
         macOS)
             cp -R "$A/AU/$file.component" "$P/"
-            [ -d "$A/VST/$file.vst" ] && cp -R "$A/VST/$file.vst" "$P/"
-            for f in "$P/$file.component" "$P/$file.vst3" "$P/$file.vst"; do
+            for f in "$P/$file.component" "$P/$file.vst3" "$P/$file.clap"; do
                 [ -e "$f" ] && codesign --force --deep -s - "$f"
             done ;;
-        Windows)
-            [ -f "$A/VST/$file.dll" ] && cp "$A/VST/$file.dll" "$P/" ;;
         Linux)
-            [ -d "$A/LV2/$file.lv2" ] && cp -R "$A/LV2/$file.lv2" "$P/"
-            [ -f "$A/VST/lib$file.so" ] && cp "$A/VST/lib$file.so" "$P/$file.so"
-            [ -f "$A/VST/$file.so" ] && cp "$A/VST/$file.so" "$P/" ;;
+            [ -d "$A/LV2/$file.lv2" ] && cp -R "$A/LV2/$file.lv2" "$P/" ;;
     esac
     return 0
 }

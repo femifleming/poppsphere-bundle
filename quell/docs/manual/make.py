@@ -149,7 +149,7 @@ add('<div class="pill">manual is loading...</div>')
 add('<div class="word"><span class="a">que</span><span class="b">ll</span></div>')
 add('<div class="sub">a dynamic resonance suppressor<br>vst3 &middot; vst &middot; au &middot; lv2 &middot; standalone &middot; macos &middot; windows &middot; linux</div>')
 add('<img class="coverimg" src="img/main.png">')
-add('<div class="ver">version 1.0.1 &middot; 2026</div>')
+add('<div class="ver">version 1.0.4 &middot; 2026</div>')
 add('</section>')
 
 # ---------------------------------------------------------------------------------------------- body
@@ -160,9 +160,9 @@ note('the quickest start: put quell on a vocal or a bright instrument, leave eve
 
 h2('installing')
 table([
- ('macos', 'Quell.vst3 &rarr; ~/Library/Audio/Plug-Ins/VST3 &middot; Quell.component &rarr; ~/Library/Audio/Plug-Ins/Components &middot; Quell.vst &rarr; ~/Library/Audio/Plug-Ins/VST &middot; Quell.app &rarr; /Applications (or brew install --cask femifleming/tap/quell)'),
- ('windows', 'Quell.vst3 &rarr; C:\\Program Files\\Common Files\\VST3 &middot; Quell.dll (vst 2) &rarr; your vst folder &middot; Quell.exe runs on its own'),
- ('linux', 'Quell.vst3 &rarr; ~/.vst3 &middot; Quell.lv2 &rarr; ~/.lv2 &middot; Quell.so (vst 2) &rarr; ~/.vst &middot; Quell runs on its own (alsa or jack)'),
+ ('macos', 'Quell.vst3 &rarr; ~/Library/Audio/Plug-Ins/VST3 &middot; Quell.component &rarr; ~/Library/Audio/Plug-Ins/Components &middot; Quell.app &rarr; /Applications (or brew install --cask femifleming/tap/quell)'),
+ ('windows', 'Quell.vst3 &rarr; C:\\Program Files\\Common Files\\VST3 &middot; Quell.exe runs on its own'),
+ ('linux', 'Quell.vst3 &rarr; ~/.vst3 &middot; Quell.lv2 &rarr; ~/.lv2 &middot; Quell runs on its own (alsa or jack)'),
 ], head=['system', 'where it goes'])
 p('everything comes in the <b>poppsphere bundle</b> (github.com/femifleming/poppsphere-bundle, releases), one zip per system. the standalone app plays your audio input through quell. quell runs on mono and stereo tracks and has an optional stereo <b>sidechain</b> input. on macos it is universal (apple silicon and intel).')
 
@@ -314,7 +314,7 @@ table([
  ('sample rates', 'any; analysis size 2048 / 4096 / 8192 up to 50 / 100 / 192 khz'),
  ('bands', '8 (low cut, low shelf, high shelf, high cut, bell, band pass, band reject, tilt)'),
  ('cpu (m2 max, 48 khz stereo)', 'about 4% of a core in normal, 8 to 10% in high, 16 to 24% in ultra'),
- ('formats', 'vst3, vst 2, standalone everywhere; audio unit on macos (universal), lv2 on linux'),
+ ('formats', 'vst3, standalone everywhere; audio unit on macos (universal), lv2 on linux (no vst 2 since 1.0.4)'),
 ])
 
 body = '\n'.join(out)

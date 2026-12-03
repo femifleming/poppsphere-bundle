@@ -2,7 +2,7 @@
 
 A dynamic resonance suppressor, drawn in the style of an early-2000s generative audio app (red field, white play area, colour grids; blue help layer). Manual: [docs/manual/manual.pdf](docs/manual/manual.pdf) (rebuild with `QuellTest --figs docs/manual/figs.json && python3 docs/manual/make.py`).
 
-It is a VST3 / VST2 / AU / LV2 plug-in and standalone app for macOS (universal), Windows and Linux. It follows the feature set described
+It is a VST3 / AU / LV2 plug-in and standalone app for macOS (universal), Windows and Linux. It follows the feature set described
 in the soothe3 user manual — with its own name, look and DSP — and finds resonances as they happen and notches them
 out only while they ring.
 
@@ -51,7 +51,7 @@ truncated to 256 taps directly on the signal, crossfaded each hop.
 
 ## Build
 
-From the top of the bundle (JUCE and the VST2 headers live there):
+From the top of the bundle (JUCE lives there):
 
 ```
 git submodule update --init
@@ -61,9 +61,8 @@ build/quell/QuellTest_artefacts/Release/QuellTest
 ```
 
 On macOS add `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` for a universal build, and `-DQUELL_COPY_AFTER_BUILD=ON` to install
-into your plug-in folders. Builds on macOS (AU, VST3, VST2, app), Windows (VST3, VST2, app) and Linux (VST3, LV2, VST2, app).
+into your plug-in folders. Builds on macOS (AU, VST3, app), Windows (VST3, app) and Linux (VST3, LV2, app). There is no VST2 build any more (since 1.0.4).
 
 `QuellTest` checks nulls at zero depth for every path, latency alignment, resonance reduction, wet + delta = dry,
 random-settings stability, state/A-B round trip and speed. `--shot file.png [bands]` renders the window; `--wav dir` writes renders.
 
-VST2 uses the FST headers in `../third_party/vst2-fst`.
